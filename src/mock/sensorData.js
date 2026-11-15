@@ -10,7 +10,7 @@ export const mockDashboardData = {
   },
   live: {
     moisture: {
-      current: 42,
+      current: 60,
       lowerThreshold: 30, // Defined by Emir / Talal
       upperThreshold: 45,
       unit: "%"
