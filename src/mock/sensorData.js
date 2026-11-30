@@ -1,4 +1,4 @@
-import { TankStatus, SensorHealth } from '../types/telemetry';
+﻿import { TankStatus, SensorHealth } from '../types/telemetry';
 
 export const mockDashboardData = {
   system: {
@@ -6,7 +6,7 @@ export const mockDashboardData = {
     lastHeartbeat: "Just now",
     serverConnected: true,
     sensorStatus: SensorHealth.HEALTHY,
-    tankStatus: TankStatus.NORMAL // Change to TankStatus.EMPTY to test alert banner
+    tankStatus: TankStatus.NORMAL // Change to TankStatus.NORMAL to test alert banner
   },
   live: {
     moisture: {
@@ -17,7 +17,7 @@ export const mockDashboardData = {
     },
     temperature: {
       current: 23.4,
-      unit: "°C"
+      unit: "Â°C"
     },
     light: {
       current: 780,

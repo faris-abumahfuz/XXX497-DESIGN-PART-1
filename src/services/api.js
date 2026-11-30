@@ -54,7 +54,7 @@ function mapBackendToDashboard(readings, plants = []) {
       serverConnected: true,
       connectionLabel: 'Live Server',
       sensorStatus: latest.sensor_status ?? SensorHealth.HEALTHY,
-      tankStatus: latest.tank_status ?? TankStatus.NORMAL,
+      tankStatus: latest.tank_status ?? mockDashboardData.system.tankStatus,
     },
     live: {
       moisture: {
@@ -120,3 +120,5 @@ export async function fetchDashboardData() {
     };
   }
 }
+
+
