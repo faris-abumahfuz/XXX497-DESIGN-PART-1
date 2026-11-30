@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { AlertTriangle, Droplets } from 'lucide-react';
 import { TankStatus, SensorHealth } from '../../types/telemetry';
 
@@ -11,11 +11,11 @@ export default function AlertBanner({ system }) {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
       {isTankEmpty && (
-        <div className="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-lg flex items-start space-x-3 shadow-sm mb-3">
-          <Droplets className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+        <div className="bg-[#D90429] text-white border-l-4 border-red-900 p-4 rounded-r-lg flex items-start space-x-3 shadow-sm mb-3">
+          <Droplets className="w-5 h-5 text-white flex-shrink-0 mt-0.5" />
           <div>
-            <h3 className="text-sm font-semibold text-amber-800">Water Reservoir Empty</h3>
-            <p className="text-xs text-amber-700 mt-0.5">
+            <h3 className="text-sm font-semibold">Water Reservoir Empty</h3>
+            <p className="text-xs text-red-50 mt-0.5">
               Automated pump cycles are halted by hardware safety rules. Refill the tank to resume watering.
             </p>
           </div>
