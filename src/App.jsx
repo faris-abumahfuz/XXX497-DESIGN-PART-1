@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { Thermometer, Sun } from 'lucide-react';
 import DashboardLayout from './components/layout/DashboardLayout';
 import MoistureCard from './components/telemetry/MoistureCard';
@@ -6,14 +6,13 @@ import ClimateCard from './components/telemetry/ClimateCard';
 import ReservoirCard from './components/telemetry/ReservoirCard';
 import HistoricalTrends from './components/charts/HistoricalTrends';
 import WateringEventLog from './components/history/WateringEventLog';
-import { mockDashboardData } from './mock/sensorData';
 import { fetchDashboardData } from './services/api';
 import { evaluateTemperatureStatus, evaluateLightStatus } from './utils/thresholds';
 
 const POLL_INTERVAL_MS = 15000; // 15 seconds
 
 export default function App() {
-  const [data, setData] = useState(mockDashboardData);
+  const [data, setData] = useState(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -33,6 +32,14 @@ export default function App() {
       clearInterval(intervalId);
     };
   }, []);
+
+  if (!data) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-600 text-sm font-medium">
+        Loading live sensor telemetry...
+      </div>
+    );
+  }
 
   const tempStatus = evaluateTemperatureStatus(data.live.temperature.current);
   const lightStatus = evaluateLightStatus(data.live.light.current);

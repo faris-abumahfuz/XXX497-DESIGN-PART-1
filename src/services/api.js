@@ -1,10 +1,10 @@
-import { mockDashboardData } from '../mock/sensorData';
+﻿import { mockDashboardData } from '../mock/sensorData';
 import { TankStatus, SensorHealth } from '../types/telemetry';
 
 const RAW_BASE_URL = import.meta.env.VITE_API_BASE_URL || '';
 const API_BASE_URL = RAW_BASE_URL.trim().replace(/\/+$/, '');
 
-async function fetchJsonWithTimeout(url, timeoutMs = 4000) {
+async function fetchJsonWithTimeout(url, timeoutMs = 65000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -29,18 +29,13 @@ function formatTimeLabel(isoString) {
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-/**
- * Maps Görkem's FastAPI / PostgreSQL snake_case rows into the frontend UI model.
- */
-function mapBackendToDashboard(readings, plants = [], irrigationLogs = null) {
-  // Görkem's GET /sensor-readings returns rows ordered by recorded_at DESC
+function mapBackendToDashboard(readings, plants = []) {
   const latest = readings[0];
   const activePlant = Array.isArray(plants) && plants.length > 0 ? plants[0] : null;
 
   const lowerThreshold = activePlant?.min_soil_moisture ?? 30;
   const upperThreshold = activePlant?.max_soil_moisture ?? 45;
 
-  // Take up to 8 most recent readings and reverse to chronological order (oldest -> newest)
   const chronologicalReadings = [...readings]
     .slice(0, 8)
     .reverse()
@@ -52,19 +47,9 @@ function mapBackendToDashboard(readings, plants = [], irrigationLogs = null) {
       watered: false,
     }));
 
-  const mappedLogs = Array.isArray(irrigationLogs)
-    ? irrigationLogs.map((log, index) => ({
-        id: log.id ?? `w-${index}`,
-        timestamp: formatTimeLabel(log.watered_at || log.recorded_at || log.timestamp),
-        durationSeconds: log.duration_seconds ?? 0,
-        volumeMl: log.volume_ml ?? Math.round((log.duration_seconds ?? 0) * 15),
-        triggeredBy: log.trigger_reason ?? 'Auto Threshold (< 30%)',
-      }))
-    : mockDashboardData.wateringLogs;
-
   return {
     system: {
-      potId: activePlant?.pot_code ?? `POT-G17-0${latest.plant_id ?? 1}`,
+      potId: activePlant?.plant_name || `POT-G17-0${latest.plant_id ?? 1}`,
       lastHeartbeat: `Synced ${formatTimeLabel(latest.recorded_at)}`,
       serverConnected: true,
       connectionLabel: 'Live Server',
@@ -91,14 +76,10 @@ function mapBackendToDashboard(readings, plants = [], irrigationLogs = null) {
       chronologicalReadings.length > 0
         ? chronologicalReadings
         : mockDashboardData.history,
-    wateringLogs: mappedLogs,
+    wateringLogs: mockDashboardData.wateringLogs,
   };
 }
 
-/**
- * Fetches live telemetry from FastAPI if VITE_API_BASE_URL is configured.
- * Falls back cleanly to mock data when working offline or awaiting server URL.
- */
 export async function fetchDashboardData() {
   if (!API_BASE_URL) {
     return {
@@ -112,10 +93,9 @@ export async function fetchDashboardData() {
   }
 
   try {
-    const [readingsRes, plantsRes, logsRes] = await Promise.allSettled([
+    const [readingsRes, plantsRes] = await Promise.allSettled([
       fetchJsonWithTimeout(`${API_BASE_URL}/sensor-readings`),
       fetchJsonWithTimeout(`${API_BASE_URL}/plants`),
-      fetchJsonWithTimeout(`${API_BASE_URL}/irrigation-logs`),
     ]);
 
     if (
@@ -127,9 +107,7 @@ export async function fetchDashboardData() {
     }
 
     const plants = plantsRes.status === 'fulfilled' ? plantsRes.value : [];
-    const logs = logsRes.status === 'fulfilled' ? logsRes.value : null;
-
-    return mapBackendToDashboard(readingsRes.value, plants, logs);
+    return mapBackendToDashboard(readingsRes.value, plants);
   } catch (err) {
     console.warn('[Telemetry API] Falling back to mock dataset:', err.message);
     return {
