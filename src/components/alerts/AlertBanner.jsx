@@ -22,17 +22,17 @@ export default function AlertBanner({ system }) {
         </div>
       )}
 
-      {isSensorFault && (
-        <div className="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-lg flex items-start space-x-3 shadow-sm">
-          <AlertTriangle className="w-5 h-5 text-red-600 flex-shrink-0 mt-0.5" />
-          <div>
-            <h3 className="text-sm font-semibold text-red-800">Sensor Signal Interrupted</h3>
-            <p className="text-xs text-red-700 mt-0.5">
-              Check moisture probe wiring on ESP32 ADC1. Watering holds current safe state.
-            </p>
-          </div>
-        </div>
-      )}
+  {isSensorFault && (
+    <div className="bg-[#D90429] text-white border-l-4 border-red-900 p-4 rounded-r-lg flex items-start space-x-3 shadow-sm">
+      <AlertTriangle className="w-5 h-5 text-white flex-shrink-0 mt-0.5" />
+      <div>
+       <h3 className="text-sm font-semibold">Sensor Signal Interrupted</h3>
+        <p className="text-xs text-red-50 mt-0.5">
+          Check moisture probe wiring on ESP32 ADC1. Watering holds current safe state.
+        </p>
+    </div>
+  </div>
+)}
     </div>
   );
 }

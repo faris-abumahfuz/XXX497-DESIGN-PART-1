@@ -53,7 +53,7 @@ function mapBackendToDashboard(readings, plants = []) {
       lastHeartbeat: `Synced ${formatTimeLabel(latest.recorded_at)}`,
       serverConnected: true,
       connectionLabel: 'Live Server',
-      sensorStatus: latest.sensor_status ?? SensorHealth.HEALTHY,
+      sensorStatus: latest.sensor_status ?? mockDashboardData.system.sensorStatus,
       tankStatus: latest.tank_status ?? mockDashboardData.system.tankStatus,
     },
     live: {

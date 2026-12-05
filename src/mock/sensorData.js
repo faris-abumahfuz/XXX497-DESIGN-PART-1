@@ -6,7 +6,7 @@ export const mockDashboardData = {
     lastHeartbeat: "Just now",
     serverConnected: true,
     sensorStatus: SensorHealth.HEALTHY,
-    tankStatus: TankStatus.NORMAL // Change to TankStatus.NORMAL to test alert banner
+    tankStatus: TankStatus.EMPTY // Change to TankStatus.NORMAL to test alert banner
   },
   live: {
     moisture: {
