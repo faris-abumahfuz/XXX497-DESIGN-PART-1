@@ -29,7 +29,36 @@ function formatTimeLabel(isoString) {
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-function mapBackendToDashboard(readings, plants = []) {
+function formatLogTimestamp(isoString) {
+  if (!isoString) return 'Unknown time';
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return isoString;
+  return date.toLocaleString([], {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+function mapIrrigationLogs(logs = []) {
+  if (!Array.isArray(logs)) return [];
+  return logs.map((log) => ({
+    id: `w-${log.id}`,
+    timestamp: formatLogTimestamp(log.applied_at),
+    durationSeconds: log.duration_seconds ?? 0,
+    volumeMl:
+      log.amount_of_water != null
+        ? Math.round(Number(log.amount_of_water))
+        : (log.duration_seconds ?? 0) * 15,
+    triggeredBy:
+      log.mode === 'automatic'
+        ? 'Auto Threshold (< 30%)'
+        : log.mode || 'Autonomous ESP32',
+  }));
+}
+
+function mapBackendToDashboard(readings, plants = [], irrigationLogs = null) {
   const latest = readings[0];
   const activePlant = Array.isArray(plants) && plants.length > 0 ? plants[0] : null;
 
@@ -53,8 +82,8 @@ function mapBackendToDashboard(readings, plants = []) {
       lastHeartbeat: `Synced ${formatTimeLabel(latest.recorded_at)}`,
       serverConnected: true,
       connectionLabel: 'Live Server',
-      sensorStatus: latest.sensor_status ?? mockDashboardData.system.sensorStatus,
-      tankStatus: latest.tank_status ?? mockDashboardData.system.tankStatus,
+      sensorStatus: latest.sensor_status ?? SensorHealth.HEALTHY,
+      tankStatus: latest.tank_status ?? TankStatus.NORMAL,
     },
     live: {
       moisture: {
@@ -76,7 +105,10 @@ function mapBackendToDashboard(readings, plants = []) {
       chronologicalReadings.length > 0
         ? chronologicalReadings
         : mockDashboardData.history,
-    wateringLogs: mockDashboardData.wateringLogs,
+    wateringLogs:
+      irrigationLogs !== null
+        ? mapIrrigationLogs(irrigationLogs)
+        : mockDashboardData.wateringLogs,
   };
 }
 
@@ -93,9 +125,10 @@ export async function fetchDashboardData() {
   }
 
   try {
-    const [readingsRes, plantsRes] = await Promise.allSettled([
+    const [readingsRes, plantsRes, logsRes] = await Promise.allSettled([
       fetchJsonWithTimeout(`${API_BASE_URL}/sensor-readings`),
       fetchJsonWithTimeout(`${API_BASE_URL}/plants`),
+      fetchJsonWithTimeout(`${API_BASE_URL}/irrigation-logs?limit=10`),
     ]);
 
     if (
@@ -107,7 +140,9 @@ export async function fetchDashboardData() {
     }
 
     const plants = plantsRes.status === 'fulfilled' ? plantsRes.value : [];
-    return mapBackendToDashboard(readingsRes.value, plants);
+    const logs = logsRes.status === 'fulfilled' ? logsRes.value : null;
+
+    return mapBackendToDashboard(readingsRes.value, plants, logs);
   } catch (err) {
     console.warn('[Telemetry API] Falling back to mock dataset:', err.message);
     return {
@@ -120,5 +155,3 @@ export async function fetchDashboardData() {
     };
   }
 }
-
-
