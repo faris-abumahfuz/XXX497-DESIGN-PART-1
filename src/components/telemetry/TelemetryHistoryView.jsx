@@ -11,9 +11,9 @@ const SAMPLE_7DAY_TREND = [
 ];
 
 const SAMPLE_WATERING_HISTORY = [
-  { id: 103, timestamp: '2026-12-03 08:30', triggerMoisture: '29%', durationSec: 4.4, status: 'COMPLETED' },
-  { id: 102, timestamp: '2026-11-30 14:15', triggerMoisture: '28%', durationSec: 4.8, status: 'COMPLETED' },
-  { id: 101, timestamp: '2026-11-27 19:45', triggerMoisture: '27%', durationSec: 5.0, status: 'COMPLETED' },
+  { id: 103, timestamp: '2026-12-07 08:30', triggerMoisture: '29%', durationSec: 4.4, status: 'COMPLETED' },
+  { id: 102, timestamp: '2026-12-03 14:15', triggerMoisture: '28%', durationSec: 4.8, status: 'COMPLETED' },
+  { id: 101, timestamp: '2026-11-30 19:45', triggerMoisture: '27%', durationSec: 5.0, status: 'COMPLETED' },
 ];
 
 export default function TelemetryHistoryView({
@@ -31,7 +31,7 @@ export default function TelemetryHistoryView({
     if (!apiBaseUrl) return;
 
     const controller = new AbortController();
-    // 65s timeout to tolerate Render FastAPI cold-start wake-up
+    // 65s timeout to tolerate Render FastAPI cold-start wake-up (BUG-06 fix)
     const timeoutId = setTimeout(() => controller.abort(), 65000);
 
     async function fetchLiveTelemetry() {
@@ -46,6 +46,7 @@ export default function TelemetryHistoryView({
           const readings = await readingsRes.json();
           if (Array.isArray(readings) && readings.length > 0) {
             const latest = readings[0];
+            // Retain last known safe/alert status until valid 200 OK payload arrives (BUG-06)
             if (latest.tank_status) setTankStatus(latest.tank_status);
             if (latest.sensor_status) setSensorStatus(latest.sensor_status);
 
@@ -63,6 +64,7 @@ export default function TelemetryHistoryView({
 
         if (logsRes.ok) {
           const logs = await logsRes.json();
+          // Null-safe array guard for fresh DB deploys (BUG-05 fix)
           if (Array.isArray(logs)) {
             const normalizedLogs = logs.map((item, idx) => ({
               id: item.id ?? idx + 1,
@@ -134,7 +136,7 @@ export default function TelemetryHistoryView({
       {/* Read-Only Watering History Table (Zero Manual Actuation Controls) */}
       <section style={{ backgroundColor: '#FFFFFF', border: '1px solid #2D6A4F', borderRadius: '8px', padding: '16px' }}>
         <h3 style={{ marginTop: 0, color: '#1B4332' }}>Automated Watering History (View-Only)</h3>
-        {historyLogs.length === 0 ? (
+        {!Array.isArray(historyLogs) || historyLogs.length === 0 ? (
           <p style={{ color: '#2D6A4F' }}>No automated watering events recorded yet.</p>
         ) : (
           <div style={{ overflowX: 'auto' }}>
